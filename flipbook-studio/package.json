@@ -1,0 +1,13 @@
+{
+  "name": "plinkmind-flipbook-studio",
+  "version": "1.0.0",
+  "description": "Self-hosted PDF-to-flipbook platform: page-turn reader, editor, sharing, analytics, lead capture and access control.",
+  "private": true,
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "license": "UNLICENSED"
+}

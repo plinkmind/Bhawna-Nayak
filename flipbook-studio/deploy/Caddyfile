@@ -1,0 +1,24 @@
+# Caddy gets HTTPS certificates automatically, including for each flipbook's custom domain.
+# Replace the email and studio domain below.
+{
+	email admin@plinkmind.world
+	on_demand_tls {
+		# Caddy asks the studio before issuing a certificate, so only domains you added get one
+		ask http://flipbook:8080/api/caddy-ask
+	}
+}
+
+# The studio itself
+flipbooks.plinkmind.world {
+	encode gzip
+	reverse_proxy flipbook:8080
+}
+
+# Any custom domain pointed here by a CNAME record
+https:// {
+	tls {
+		on_demand
+	}
+	encode gzip
+	reverse_proxy flipbook:8080
+}
