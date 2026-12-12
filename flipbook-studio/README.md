@@ -1,4 +1,4 @@
-# Plinkmind Flipbook Studio (self-hosted)
+# Plinkmind Flipbook Studio 
 
 Turn PDFs into page-turning flipbooks, then share, embed, protect and track them on your own server.
 
