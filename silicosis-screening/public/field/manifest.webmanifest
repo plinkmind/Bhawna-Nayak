@@ -1,0 +1,10 @@
+{
+  "name": "Plinkmind Silicosis Screening",
+  "short_name": "Silicosis Screen",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f3ef",
+  "theme_color": "#1d3b5c",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

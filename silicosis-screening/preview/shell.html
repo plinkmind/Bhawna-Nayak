@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silicosis Screening Prototype</title>
+<link rel="icon" href="__ICON__">
+<style>
+/* VOICE: clinical, calm, a working product shown to a health department.
+   IDEA: a field kit laid on a desk — the phone a health worker carries, beside the office screen it reports to.
+   PICTURE: the two live apps themselves, side by side, filling the screen.
+   COLOUR and TYPE: Plinkmind deck navy with warm sandstone ground (the mining belts); system UI type like the apps.
+   LAYOUT: slim title strip, phone left with a short "try this" path under it, dashboard filling the rest; tabs below 1000px. */
+:root{color-scheme:light dark;--bg:light-dark(#efe9df,#14181d);--panel:light-dark(#fbf8f3,#1d232a);--ink:light-dark(#1b2430,#e8ecf1);--muted:light-dark(#5b6675,#9aa6b4);
+--navy:#1d3b5c;--line:light-dark(#ddd4c6,#2c343d);--accent:light-dark(#7a3b12,#e0a06a);--ok:#2f7d4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:14px max(2vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center}.brand img{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--line)}
+h1{font-size:19px;line-height:1.2;margin:0;text-wrap:balance}
+.top p{margin:2px 0 0;color:var(--muted);font-size:14px;max-width:70ch}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;padding:10px 16px;border-radius:10px;min-height:44px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}.btn:focus-visible,.tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:none;gap:6px;padding:10px max(2vw,14px) 0}
+.tab{flex:1;appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-weight:650;padding:10px;border-radius:10px 10px 0 0;min-height:44px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--panel);color:var(--ink);border-bottom-color:var(--panel)}
+.stage{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;padding:12px max(2vw,14px);min-height:0}
+.phone-col{display:flex;justify-content:center;min-height:0}
+.phone{width:390px;height:100%;max-height:844px;border-radius:40px;padding:10px;background:#0f141a;box-shadow:0 1px 0 #3a4450 inset,0 24px 60px rgba(20,24,30,.28)}
+.phone iframe{width:100%;height:100%;border:0;border-radius:33px;background:#f5f3ef;display:block}
+.tour{display:flex;gap:8px;list-style:none;margin:0;padding:10px max(2vw,14px) 0;counter-reset:s;flex-wrap:wrap}
+.tour li{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px 8px 40px;font-size:13.5px;position:relative;counter-increment:s}
+.tour li::before{content:counter(s);position:absolute;left:12px;top:8px;width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.tour b{color:var(--accent)}
+.dash{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#f6f4f0;box-shadow:0 12px 40px rgba(20,24,30,.12);min-height:0}
+.dash iframe{width:100%;height:100%;border:0;display:block}
+.foot{margin:0;padding:0 max(2vw,14px) 10px;color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .25s,transform .25s;pointer-events:none;z-index:9;max-width:92vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media (max-width:1000px){
+  body{height:auto;min-height:100vh;overflow:auto}.stage{flex:none}
+  .tabs{display:flex}.stage{grid-template-columns:minmax(0,1fr);padding-top:0}
+  .stage[data-show=phone] .dash,.stage[data-show=dash] .phone-col{display:none}
+  .phone{height:min(844px,calc(100vh - 130px));min-height:560px}.dash{height:calc(100vh - 130px);min-height:560px}
+}
+@media (max-width:440px){.phone{width:100%;border-radius:0;padding:0;background:none;box-shadow:none}.phone iframe{border-radius:12px;border:1px solid var(--line)}.tour li{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="__ICON__" alt="">
+    <div><h1>AI-acoustic silicosis screening: working prototype</h1>
+    <p>Screen a worker on the phone; the risk tier and board referral appear on the department dashboard.</p></div></div>
+  <button class="btn" id="reset" type="button">Reset demo</button>
+</header>
+<ol class="tour" aria-label="Try a screening">
+      <li>Tap <b>+ New screening</b>, then the round <b>mic</b>: it asks the required fields and fills them from your voice (allow the microphone when asked; without it the answers are simulated). Change the language at the top right of the phone.</li>
+      <li>Tick a symptom or two, then consent.</li>
+      <li>At each chest site, tap <b>demo with crackles</b> (or normal), then <b>Use this recording</b>.</li>
+      <li><b>Save</b>: it uploads, and a tier-3 result creates a board referral on the dashboard.</li>
+    </ol>
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="tab-phone" aria-selected="true" type="button">Field app (phone)</button>
+  <button class="tab" role="tab" id="tab-dash" aria-selected="false" type="button">Dashboard</button>
+</div>
+<main class="stage" id="stage" data-show="phone">
+  <section class="phone-col">
+    <div class="phone"><iframe id="f-field" title="Field app on a health worker's phone"></iframe></div>
+
+  </section>
+  <section class="dash"><iframe id="f-dash" title="Registry and risk dashboard"></iframe></section>
+</main>
+<p class="foot">Sample data: invented workers in Rajasthan mining districts. Voice answers use claude.ai dictation when you allow it (Chrome, Edge or the Claude desktop app), otherwise they are simulated; chest sounds use the demo sounds. The chest-sound score is a placeholder model, not yet clinically validated. Nothing leaves your browser.</p>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>/*LIBS*/</script>
+<script>
+{
+  const FIELD_SRC = /*FIELD_SRC*/null;
+  const DASH_SRC = /*DASH_SRC*/null;
+  const fField = document.getElementById('f-field'), fDash = document.getElementById('f-dash');
+  const toast = document.getElementById('toast');
+  let seed = null, toastTimer;
+
+  function say(text) {
+    toast.textContent = text; toast.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('on'), 3200);
+  }
+  function boot() {
+    PMPreview.logo = '__ICON__';
+    PMPreview.reset(seed);
+    PMPreview.onChange(kind => {
+      try { fDash.contentWindow.postMessage('pm-refresh', '*'); } catch (e) { /* frame not ready */ }
+      if (kind === 'sync') say('Screening uploaded. The dashboard is updated.');
+    });
+    fField.srcdoc = FIELD_SRC;
+    fDash.srcdoc = DASH_SRC;
+  }
+  function showTab(which) {
+    document.getElementById('stage').dataset.show = which;
+    document.getElementById('tab-phone').setAttribute('aria-selected', which === 'phone');
+    document.getElementById('tab-dash').setAttribute('aria-selected', which === 'dash');
+  }
+  document.getElementById('tab-phone').addEventListener('click', () => showTab('phone'));
+  document.getElementById('tab-dash').addEventListener('click', () => showTab('dash'));
+  document.getElementById('reset').addEventListener('click', () => { boot(); say('Demo reset'); });
+
+  fetch('seed.json').then(r => r.json()).then(data => { seed = data; boot(); })
+    .catch(() => { seed = { workers: [], screenings: [], referrals: [], portalOutbox: [] }; boot(); say('Demo data could not load; starting empty'); });
+}
+</script>
+</body>
+</html>

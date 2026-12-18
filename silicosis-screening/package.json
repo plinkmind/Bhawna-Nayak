@@ -1,0 +1,20 @@
+{
+  "name": "plinkmind-silicosis-screening",
+  "version": "0.1.0",
+  "description": "AI-acoustic silicosis screening: offline field app, registry & risk dashboard, referral pathway",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test test/core.test.js test/sync.test.js test/voice.test.js test/ambulance.test.js test/sarvam.test.js test/https.test.js test/sarvamkey.test.js test/store-mongo.test.js",
+    "check-sarvam": "node sarvam-check.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.22.0",
+    "sarvamai": "^1.1.23"
+  }
+}

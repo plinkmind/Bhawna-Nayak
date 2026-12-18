@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d3b5c">
+<title>Silicosis Screening — Field</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../brand/plinkmind-logo.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div>
+    <div class="brand"><img src="../brand/plinkmind-logo.png" alt="Plinkmind logo"><span>Plinkmind</span><span class="who" id="who">Field app</span></div>
+  </div>
+  <div class="head-r">
+    <select id="lang-sel" class="lang" data-i18n-aria="lang"></select>
+    <span class="net" id="net">…</span>
+  </div>
+</header>
+
+<main>
+  <!-- SETUP -->
+  <section id="v-setup" class="view" hidden>
+    <h1 data-i18n="setup.h">Set up this phone</h1>
+    <p class="muted" data-i18n="setup.p">Done once per device. You can change it later from Settings.</p>
+    <label><span data-i18n="setup.name">Your name (screener)</span><input id="cfg-screener" autocomplete="name" data-i18n-ph="setup.name.ph"></label>
+    <label><span data-i18n="district">District</span><select id="cfg-district"></select></label>
+    <label><span data-i18n="setup.camp">Camp / location name</span><input id="cfg-camp" data-i18n-ph="setup.camp.ph"></label>
+    <label><span data-i18n="setup.key">Field key</span><input id="cfg-key" type="password" data-i18n-ph="setup.key.ph"></label>
+    <label><span data-i18n="setup.server">Server address</span><input id="cfg-server" inputmode="url"></label>
+    <div class="card vset">
+      <b data-i18n="set.voice">Voice</b>
+      <label class="check"><input type="checkbox" id="vs-fast"> <span data-i18n="set.fast">Fast voice recognition (needs internet)</span></label>
+      <p class="muted small" data-i18n="set.fastNote2"></p>
+      <p class="muted small" id="vs-fast-na" data-i18n="set.fastNA" hidden></p>
+      <label class="check"><input type="checkbox" id="vs-auto" checked> <span data-i18n="set.auto">Voice starts by itself on each page (explains it and asks its questions)</span></label>
+      <label class="check"><input type="checkbox" id="vs-speak" checked> <span data-i18n="set.speak">Read the questions aloud</span></label>
+      <button class="btn small" id="vs-test" type="button" data-i18n="v.test.btn">🎤 Test microphone</button>
+      <div id="vs-test-out" class="vtest" aria-live="polite"></div>
+      <details class="vlog-box"><summary data-i18n="set.log">What voice heard (last 20 answers)</summary>
+        <ul id="vs-log" class="vlog"></ul>
+        <button class="btn small ghost" id="vs-log-clear" type="button" data-i18n="set.logClear">Clear</button>
+      </details>
+    </div>
+    <div class="row"><button class="btn" id="cfg-save" data-i18n="save">Save</button><button class="btn ghost" id="cfg-test" data-i18n="setup.test">Test connection</button></div>
+    <p id="cfg-msg" class="msg"></p>
+  </section>
+
+  <!-- HOME -->
+  <section id="v-home" class="view" hidden>
+    <button class="btn big" id="go-new" data-i18n="home.new">+ New screening</button>
+    <div class="card sync">
+      <div><b id="pending-n">0</b> <span data-i18n="home.waiting">waiting to upload</span></div>
+      <button class="btn ghost small" id="sync-now" data-i18n="home.upload">Upload now</button>
+    </div>
+    <p id="sync-msg" class="msg"></p>
+    <h2 data-i18n="home.recent">Recent screenings</h2>
+    <ul class="list" id="recent"></ul>
+    <p class="muted center"><a href="#" id="go-setup" data-i18n="settings">Settings</a></p>
+  </section>
+
+  <!-- STEP 1: WORKER -->
+  <section id="v-worker" class="view" hidden>
+    <div class="steps" data-i18n="w.step">Step 1 of 5 · Worker</div>
+    <label><span data-i18n="w.find">Find registered worker</span><input id="w-search" data-i18n-ph="w.find.ph" autocomplete="off"></label>
+    <ul class="list pick" id="w-results"></ul>
+    <details id="w-new-box" open>
+      <summary data-i18n="w.details">Worker details</summary>
+      <div class="grid2">
+        <label><span data-i18n="f.id">Worker ID</span><input id="w-id" data-i18n-ph="f.id.ph"></label>
+        <label><span data-i18n="f.name">Full name</span> *<input id="w-name"></label>
+        <label><span data-i18n="f.age">Age</span> *<input id="w-age" type="number" inputmode="numeric" min="14" max="100"></label>
+        <label><span data-i18n="f.sex">Sex</span><select id="w-sex"><option value="M" data-i18n="sex.M">Male</option><option value="F" data-i18n="sex.F">Female</option><option value="O" data-i18n="sex.O">Other</option></select></label>
+        <label><span data-i18n="f.phone">Mobile</span><input id="w-phone" type="tel" inputmode="tel"></label>
+        <label><span data-i18n="f.village">Village</span><input id="w-village"></label>
+        <label><span data-i18n="f.block">Block / Tehsil</span><input id="w-block"></label>
+        <label><span data-i18n="f.district">District</span> *<select id="w-district"></select></label>
+        <label class="span2"><span data-i18n="f.employer">Mine / employer</span><input id="w-employer"></label>
+        <label><span data-i18n="f.material">Stone mined</span> *<select id="w-material"></select></label>
+        <label><span data-i18n="f.occupation">Work done</span> *<select id="w-occupation"></select></label>
+        <label><span data-i18n="f.years">Years in mining</span> *<input id="w-years" type="number" inputmode="numeric" min="0" max="60"></label>
+        <label class="check"><input type="checkbox" id="w-smoker"> <span data-i18n="f.smoker">Smokes bidi / cigarettes</span></label>
+      </div>
+    </details>
+    <p id="w-msg" class="msg"></p>
+    <div class="row"><button class="btn ghost" data-go="home" data-i18n="cancel">Cancel</button><button class="btn" id="w-next" data-i18n="next">Next</button></div>
+  </section>
+
+  <!-- STEP 2: SYMPTOMS -->
+  <section id="v-symptoms" class="view" hidden>
+    <div class="steps" data-i18n="s.step">Step 2 of 5 · Symptoms</div>
+    <h1 data-i18n="s.h">Ask the worker</h1>
+    <div id="sym-list"></div>
+    <div class="row"><button class="btn ghost" data-go="worker" data-i18n="back">Back</button><button class="btn" id="sym-next" data-i18n="next">Next</button></div>
+  </section>
+
+  <!-- STEP 3: CONSENT -->
+  <section id="v-consent" class="view" hidden>
+    <div class="steps" data-i18n="c.step">Step 3 of 5 · Consent</div>
+    <div class="card consent">
+      <p><b data-i18n="c.read">Read this to the worker:</b></p>
+      <p data-i18n="c.text"></p>
+    </div>
+    <label class="check big-check"><input type="checkbox" id="c-given"> <span data-i18n="c.agreed">The worker agreed</span></label>
+    <label><span data-i18n="c.how">How consent was given</span><select id="c-by"><option value="Signed" data-i18n="c.Signed">Signed</option><option value="Thumb impression" data-i18n="c.Thumb impression">Thumb impression</option><option value="Verbal, witnessed" data-i18n="c.Verbal, witnessed">Verbal, witnessed</option></select></label>
+    <p id="c-msg" class="msg"></p>
+    <div class="row"><button class="btn ghost" data-go="symptoms" data-i18n="back">Back</button><button class="btn" id="c-next" data-i18n="next">Next</button></div>
+  </section>
+
+  <!-- STEP 4: RECORD -->
+  <section id="v-record" class="view" hidden>
+    <div class="steps"><span data-i18n="r.step">Step 4 of 5 · Chest sounds</span> <span id="r-count"></span></div>
+    <h1 id="r-site">Back, lower left</h1>
+    <div class="howto">
+      <svg viewBox="0 0 120 140" class="torso" aria-hidden="true">
+        <path d="M30 20 Q60 5 90 20 L100 60 Q104 100 92 132 L28 132 Q16 100 20 60 Z" fill="#eef2f6" stroke="#9aa7b5" stroke-width="2"/>
+        <line x1="60" y1="18" x2="60" y2="132" stroke="#c7d0da" stroke-dasharray="4 4"/>
+        <circle id="dot-0" cx="42" cy="98" r="9" fill="#b42318" opacity=".85"/>
+        <circle id="dot-1" cx="78" cy="98" r="9" fill="#9aa7b5" opacity=".5"/>
+        <text x="60" y="12" font-size="9" text-anchor="middle" fill="#5b6675" data-i18n="r.backview">BACK VIEW</text>
+      </svg>
+      <ol>
+        <li data-i18n="r.how1">Quiet place, away from machines if possible.</li>
+        <li data-i18n-html="r.how2">Press the phone's <b>bottom microphone</b> flat on bare skin at the red dot.</li>
+        <li data-i18n-html="r.how3">Ask the worker to <b>breathe deeply through the open mouth</b>.</li>
+        <li data-i18n="r.how4">Keep still until the timer ends.</li>
+      </ol>
+    </div>
+    <div class="meter"><div id="r-level"></div></div>
+    <div class="timer" id="r-timer">15</div>
+    <div id="r-quality" class="msg"></div>
+    <div class="row">
+      <button class="btn big" id="r-start">● Start recording</button>
+    </div>
+    <div class="row">
+      <button class="btn ghost small" id="r-retake" hidden data-i18n="r.retake">Retake</button>
+      <button class="btn small" id="r-accept" hidden>Use this recording</button>
+      <button class="btn ghost small" id="r-skip" data-i18n="r.skip">Skip site</button>
+    </div>
+    <p class="muted center"><span data-i18n="r.training">Training only:</span> <a href="#" id="r-demo-n" data-i18n="r.demoN">demo normal breathing</a> · <a href="#" id="r-demo-c" data-i18n="r.demoC">demo with crackles</a></p>
+  </section>
+
+  <!-- STEP 5: RESULT -->
+  <section id="v-result" class="view" hidden>
+    <div class="steps" data-i18n="res.step">Step 5 of 5 · Result</div>
+    <div class="result" id="res-box"></div>
+    <div class="row"><button class="btn big" id="res-save" data-i18n="res.save">Save screening</button></div>
+  </section>
+</main>
+
+<script src="../lib/risk.js"></script>
+<script src="../lib/acoustic.js"></script>
+<script src="../lib/synth.js"></script>
+<script src="../lib/hospitals.js"></script>
+<script src="../lib/speech-parse.js"></script>
+<script src="../lib/batch.js"></script>
+<script src="i18n-extra.js"></script>
+<script src="i18n-voice.js"></script>
+  <script src="i18n.js"></script>
+<p id="voice-msg" class="msg" role="status" aria-live="polite"></p>
+<button class="voice" id="voice-btn" type="button" data-i18n-aria="v.mic" aria-label="Voice">
+  <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+</button>
+<script src="i18n-auto.js"></script>
+<script src="ambulance.js"></script>
+<script src="app.js"></script>
+<script type="module" src="voice.js"></script>
+</body>
+</html>

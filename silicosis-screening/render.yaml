@@ -1,0 +1,25 @@
+# Render Blueprint: one web service runs the whole app (server + dashboard + field app on one URL).
+# Data and recordings go to MongoDB Atlas (MONGODB_URI): Render's own disk is wiped on every restart.
+services:
+  - type: web
+    name: plinkmind-silicosis
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI          # from MongoDB Atlas > Connect > Drivers (set it in the Render dashboard)
+        sync: false
+      - key: MONGODB_DB
+        value: silicosis
+      - key: SARVAM_API_KEY       # from dashboard.sarvam.ai
+        sync: false
+      - key: ADMIN_PASSWORD       # dashboard password: choose a strong one
+        sync: false
+      - key: FIELD_KEY            # the key each field phone enters in Settings
+        sync: false
+      - key: HTTPS_PORT           # Render gives HTTPS itself
+        value: "0"

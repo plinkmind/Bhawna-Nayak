@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ambulance · live location</title>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<style>
+:root{--navy:#1d3b5c;--red:#b42318;--green:#2f7d4f;--amber:#b7791f;--muted:#5b6675;--line:#e3e7ec}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b2430;background:#f4f6f8}
+header{background:var(--red);color:#fff;padding:12px 16px}
+header h1{margin:0;font-size:18px}
+header .sub{font-size:13px;opacity:.9;margin-top:2px}
+#map{height:52vh;min-height:260px;background:#dfe5ea}
+main{padding:12px 16px 32px;max-width:720px;margin:0 auto}
+.status{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:650;font-size:14px;color:#fff;background:var(--amber)}
+.status.dispatched,.status.picked_up{background:var(--navy)}.status.at_hospital,.status.closed{background:var(--green)}.status.cancelled{background:#7a8594}
+.age{font-size:14px;color:var(--muted);margin:8px 0}
+.age.stale{color:var(--red);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.btn{flex:1 1 160px;display:inline-block;text-align:center;text-decoration:none;font-weight:650;padding:12px;border-radius:10px;background:var(--navy);color:#fff}
+.btn.red{background:var(--red)}.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.muted{color:var(--muted);font-size:13px}
+.ended{padding:40px 16px;text-align:center}
+</style>
+</head>
+<body>
+<header><h1>🚑 Ambulance · live location</h1><div class="sub" id="sub">Loading…</div></header>
+<div id="map"></div>
+<main>
+  <div><span class="status" id="status">…</span></div>
+  <div class="age" id="age"></div><div class="muted" id="pos"></div>
+  <div class="btns" id="nav"></div>
+  <div class="card" id="patient" hidden><h2>Patient</h2><div id="p-body"></div></div>
+  <div class="card" id="hospital" hidden><h2>Take to</h2><div id="h-body"></div></div>
+  <p class="muted">This page updates by itself every few seconds while the health worker shares their location. The link stops working when the trip ends.
+  Silicosis screening programme · Plinkmind.</p>
+</main>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script>
+(function () {
+  'use strict';
+  var token = location.pathname.split('/').pop();
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var map = null, here = null, hosp = null, line = null, fitted = false, data = null, offset = 0;
+  var SEX = { M: 'Male', F: 'Female', O: '' };
+  function gmaps(lat, lng) { return 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng; }
+
+  function initMap() {
+    if (map || !window.L) return;
+    map = L.map('map', { zoomControl: true });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    map.setView([26.9, 75.8], 7);
+  }
+  function ago() {
+    if (!data || !data.location) return;
+    var s = Math.max(0, Math.round((Date.now() + offset - Date.parse(data.location.at)) / 1000));
+    var t = s < 60 ? s + ' s' : Math.round(s / 60) + ' min';
+    var el = $('age');
+    el.textContent = (data.active ? 'Last position ' : 'Final position ') + t + ' ago' + (data.location.accuracy ? ' · within ' + data.location.accuracy + ' m' : '') + (data.active && s > 60 ? ' · the phone may have lost signal' : '');
+    el.className = 'age' + (data.active && s > 60 ? ' stale' : '');
+    $('pos').textContent = 'Position ' + data.location.lat.toFixed(5) + ', ' + data.location.lng.toFixed(5);
+  }
+  function render(d) {
+    data = d; offset = d.serverTime ? Date.parse(d.serverTime) - Date.now() : 0;
+    $('status').textContent = d.statusLabel; $('status').className = 'status ' + d.status;
+    if (d.expired) {
+      document.querySelector('main').innerHTML = '<div class="ended"><h2>This trip has ended</h2><p class="muted">The tracking link no longer shows the location.</p></div>';
+      $('map').hidden = true; $('sub').textContent = d.id; return false;
+    }
+    $('sub').textContent = d.id + ' · from ' + (d.camp || 'field camp') + (d.screener ? ' · health worker ' + d.screener : '') + (d.vehicle ? ' · vehicle ' + d.vehicle : '');
+    var w = d.worker;
+    $('patient').hidden = false;
+    $('p-body').innerHTML = '<b>' + esc(w.name) + '</b>' + (w.age ? ', ' + esc(w.age) + ' yrs' : '') + (SEX[w.sex] ? ', ' + SEX[w.sex] : '') +
+      '<div>' + esc([w.village, w.district].filter(Boolean).join(', ')) + '</div>' +
+      '<div class="muted">Silicosis screening: high risk (tier ' + esc(d.risk.tier) + ')' + (d.reason ? ' · ' + esc(d.reason) : '') + '</div>';
+    var h = d.hospital;
+    if (h) {
+      $('hospital').hidden = false;
+      $('h-body').innerHTML = '<b>' + esc(h.name) + '</b><div>' + esc(h.department || '') + (h.address ? ' · ' + esc(h.address) : '') + '</div>' +
+        (h.phone ? '<div><a href="tel:' + esc(h.phone) + '">' + esc(h.phone) + '</a></div>' : '');
+    }
+    var nav = '';
+    if (d.location) nav += '<a class="btn red" target="_blank" rel="noopener" href="' + gmaps(d.location.lat, d.location.lng) + '">Navigate to the patient</a>';
+    if (h && h.lat !== null && h.lat !== undefined) nav += '<a class="btn" target="_blank" rel="noopener" href="' + gmaps(h.lat, h.lng) + '">Navigate to the hospital</a>';
+    if (h && h.phone) nav += '<a class="btn ghost" href="tel:' + esc(h.phone) + '">Call the hospital</a>';
+    $('nav').innerHTML = nav;
+    ago();
+    initMap();
+    if (map) {
+      if (d.track && d.track.length > 1) { if (line) line.setLatLngs(d.track); else line = L.polyline(d.track, { color: '#b42318', weight: 4, opacity: .6 }).addTo(map); }
+      if (d.location) {
+        var ll = [d.location.lat, d.location.lng];
+        if (here) here.setLatLng(ll); else here = L.circleMarker(ll, { radius: 10, color: '#fff', weight: 3, fillColor: '#b42318', fillOpacity: 1 }).addTo(map).bindTooltip('Patient (live)', { permanent: true, direction: 'top', offset: [0, -10] });
+      }
+      if (h && h.lat !== null && h.lat !== undefined && !hosp) hosp = L.marker([h.lat, h.lng]).addTo(map).bindTooltip('🏥 ' + h.name);
+      if (!fitted && d.location) {
+        var pts = [[d.location.lat, d.location.lng]]; if (h && h.lat !== null && h.lat !== undefined) pts.push([h.lat, h.lng]);
+        if (pts.length > 1) map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 }); else map.setView(pts[0], 15);
+        fitted = true;
+      } else if (d.location && d.active) {
+        if (!map.getBounds().contains([d.location.lat, d.location.lng])) map.panTo([d.location.lat, d.location.lng]);
+      }
+    } else if (d.location) {
+      $('map').style.height = 'auto'; $('map').style.minHeight = '0';
+      $('map').innerHTML = '<p style="padding:12px 16px;margin:0">The map could not load. Use "Navigate to the patient" below.</p>';
+    }
+    return d.active;
+  }
+  function load() {
+    fetch('/api/track/' + encodeURIComponent(token), { cache: 'no-store' })
+      .then(function (r) { if (r.status === 404) throw new Error('404'); return r.json(); })
+      .then(function (d) { var more = render(d); if (more) setTimeout(load, 5000); })
+      .catch(function (e) {
+        if (e.message === '404') { $('sub').textContent = 'This tracking link is not valid.'; $('status').textContent = 'Not found'; return; }
+        $('age').textContent = 'No connection. Trying again…'; setTimeout(load, 8000);
+      });
+  }
+  setInterval(ago, 1000);
+  load();
+})();
+</script>
+</body>
+</html>

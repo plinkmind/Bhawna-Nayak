@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silicosis Registry & Risk Dashboard</title>
+<link rel="icon" href="../brand/plinkmind-logo.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="login-card">
+    <div class="login-brand"><img src="../brand/plinkmind-logo.png" alt=""><span>Plinkmind</span></div>
+    <div class="eyebrow">Department of Mines, Geology &amp; Health</div>
+    <h1>Silicosis Registry & Risk Dashboard</h1>
+    <label>Password<input type="password" id="login-pw" autocomplete="current-password" autofocus></label>
+    <button class="btn" type="submit">Sign in</button>
+    <p class="err" id="login-err"></p>
+  </form>
+</div>
+
+<div id="app" class="shell" hidden>
+  <aside class="side">
+    <div class="logo"><img src="../brand/plinkmind-logo.png" alt="Plinkmind logo"><div><b>Plinkmind</b><span>Silicosis Registry &amp; Risk</span></div></div>
+    <nav>
+      <a href="#overview" data-view="overview">Overview</a>
+      <a href="#registry" data-view="registry">Worker registry</a>
+      <a href="#referrals" data-view="referrals">Referrals <span class="pill" id="nav-ref" title="Queued, not yet scheduled"></span></a>
+      <a href="#ambulance" data-view="ambulance">Ambulance <span class="pill red" id="nav-amb" title="Ambulance trips going on now"></span></a>
+      <a href="#hospitals" data-view="hospitals">Hospitals</a>
+      <a href="#data" data-view="data">Data & portal</a>
+    </nav>
+    <div class="side-foot">
+      <a href="../field/" target="_blank" rel="noopener" id="open-field">Open field app ↗</a>
+      <button class="link" id="logout">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- OVERVIEW -->
+    <section class="view" id="v-overview">
+      <header class="page-head"><div><div class="eyebrow">Rajasthan mining belts</div><h1>Overview</h1></div><span class="stamp" id="ov-time"></span></header>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid">
+        <div class="panel"><h2>Workers by current risk tier</h2><div id="tierbar"></div></div>
+        <div class="panel"><h2>Screenings per week</h2><div id="weekly"></div></div>
+      </div>
+      <div class="panel"><h2>Districts</h2><div id="districts"></div></div>
+      <div class="panel"><h2>Referral pathway</h2><div id="funnel"></div></div>
+    </section>
+
+    <!-- REGISTRY -->
+    <section class="view" id="v-registry" hidden>
+      <header class="page-head"><div><div class="eyebrow">All screened workers</div><h1>Worker registry</h1></div>
+        <a class="btn ghost" id="exp-workers">Export CSV</a></header>
+      <div class="filters">
+        <input id="f-q" placeholder="Search name, ID, village, mine">
+        <select id="f-district"></select>
+        <select id="f-tier"><option value="">All tiers</option><option value="3">Tier 3 · High</option><option value="2">Tier 2 · Moderate</option><option value="1">Tier 1 · Low</option></select>
+      </div>
+      <div class="panel flush"><table class="tbl" id="tbl-workers"></table></div>
+    </section>
+
+    <!-- REFERRALS -->
+    <section class="view" id="v-referrals" hidden>
+      <header class="page-head"><div><div class="eyebrow">High-risk workers: hospital consultation, then Pneumoconiosis Board</div><h1>Referrals</h1></div></header>
+      <div class="filters">
+        <select id="rf-status"><option value="">Open referrals</option><option value="all">All</option><option value="queued">Queued</option><option value="scheduled">Scheduled</option><option value="examined">Examined</option><option value="confirmed">Confirmed silicosis</option><option value="ruled_out">Ruled out</option></select>
+        <select id="rf-district"></select>
+      </div>
+      <div class="panel flush"><table class="tbl" id="tbl-refs"></table></div>
+    </section>
+
+    <section class="view" id="v-ambulance" hidden>
+      <header class="page-head"><div><div class="eyebrow">108 called from the field app · live location from the health worker's phone</div><h1>Ambulance</h1></div></header>
+      <div class="filters"><select id="af-show"><option value="active">Going on now</option><option value="all">All trips</option></select><span class="muted" id="amb-updated"></span></div>
+      <div class="panel flush"><table class="tbl" id="tbl-amb"></table></div>
+      <p class="muted">The ambulance itself is sent by the 108 call. This page follows the trip: set the status and vehicle as the 108 control room reports them. "Live map" opens the same page the crew gets by WhatsApp or SMS.</p>
+    </section>
+
+    <!-- DATA -->
+    <section class="view" id="v-hospitals" hidden>
+      <header class="page-head"><div><div class="eyebrow">Where tier-3 workers are referred for consultation</div><h1>Hospitals</h1></div>
+        <button class="btn" id="h-add" type="button">+ Add hospital</button></header>
+      <p class="muted" style="margin-top:-8px">A high-risk worker is referred to the hospital nearest to the screening camp (when the phone shared its location), otherwise to a hospital in the worker's district.
+      The defaults are each district's Government District Hospital at the district headquarters, with approximate locations: correct them and add CHCs, medical colleges and TB centres.</p>
+      <form class="panel" id="h-form" hidden>
+        <h2 id="h-form-title">Add hospital</h2>
+        <input type="hidden" id="h-id">
+        <div class="hgrid">
+          <label>Name<input id="h-name" required></label>
+          <label>Type<input id="h-type" list="h-types"></label>
+          <label>District<select id="h-district"></select></label>
+          <label>Department<input id="h-dept" placeholder="Chest / TB OPD"></label>
+          <label class="wide">Address<input id="h-address"></label>
+          <label>Phone<input id="h-phone" inputmode="tel"></label>
+          <label>Latitude<input id="h-lat" inputmode="decimal" placeholder="e.g. 26.500"></label>
+          <label>Longitude<input id="h-lng" inputmode="decimal" placeholder="e.g. 77.020"></label>
+          <label class="chk"><input type="checkbox" id="h-board"> Pneumoconiosis Board sits here</label>
+          <label class="chk"><input type="checkbox" id="h-active" checked> Active (use for referrals)</label>
+        </div>
+        <datalist id="h-types"><option>District hospital</option><option>Medical college hospital</option><option>Community Health Centre</option><option>District TB centre</option><option>Private hospital</option></datalist>
+        <p class="err" id="h-msg"></p>
+        <div style="display:flex;gap:8px"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="h-cancel">Cancel</button></div>
+      </form>
+      <div class="panel flush"><table class="tbl" id="tbl-hosp"></table></div>
+    </section>
+
+    <section class="view" id="v-data" hidden>
+      <header class="page-head"><div><div class="eyebrow">Integration & model</div><h1>Data & portal</h1></div></header>
+      <div class="panel" id="sk-panel"><h2>Sarvam AI key (voice, read-aloud, translation)</h2>
+        <p id="sk-status" class="muted">Checking…</p>
+        <form id="sk-form" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="sk-key" type="password" placeholder="Paste the API key from dashboard.sarvam.ai" style="flex:1;min-width:260px">
+          <button class="btn" type="submit" id="sk-save">Check &amp; use this key</button>
+          <button class="btn ghost" type="button" id="sk-check">Check current key</button>
+        </form>
+        <p id="sk-msg" class="muted" style="margin-top:8px"></p>
+        <p class="muted" style="font-size:12px">The key is tested with Sarvam before it is used. If Sarvam accepts it, the server uses it at once (no restart) and keeps it for next time. Phones pick it up within 30 seconds. While there is no working key, voice uses the browser's own speech recognition.</p>
+      </div>
+      <div class="grid">
+        <div class="panel"><h2>State silicosis portal</h2><div id="portal-box"></div></div>
+        <div class="panel"><h2>Acoustic model</h2>
+          <p>Current model: <b>heuristic-0.1</b> (rule-based placeholder, <b>not clinically validated</b>).</p>
+          <p class="muted">Every recording is stored with its features. When the Pneumoconiosis Board records a result (confirmed / ruled out), that recording becomes a labelled training example. Export the dataset to train and validate a real classifier.</p>
+          <a class="btn ghost" id="exp-dataset">Export training dataset (CSV)</a>
+          <div id="label-count" class="muted" style="margin-top:10px"></div>
+        </div>
+      </div>
+      <div class="panel"><h2>Risk scoring rules</h2><div id="rules"></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="drawer-bg" id="drawer-bg" hidden></div>
+<aside class="drawer" id="drawer" hidden></aside>
+
+<script src="../lib/risk.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
